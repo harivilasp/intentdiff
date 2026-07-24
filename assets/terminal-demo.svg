@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" role="img" aria-labelledby="title desc">
+  <title id="title">intentdiff terminal demo</title>
+  <desc id="desc">A terminal screenshot showing intentdiff summarizing meaningful edits, formatting-only changes, and moved code.</desc>
+  <rect width="980" height="520" rx="16" fill="#111827"/>
+  <rect x="0" y="0" width="980" height="42" rx="16" fill="#1f2937"/>
+  <circle cx="24" cy="21" r="7" fill="#ef4444"/>
+  <circle cx="48" cy="21" r="7" fill="#f59e0b"/>
+  <circle cx="72" cy="21" r="7" fill="#22c55e"/>
+  <text x="96" y="27" fill="#d1d5db" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">intentdiff main...HEAD</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16">
+    <text x="32" y="78" fill="#f9fafb">Summary</text>
+    <text x="56" y="108" fill="#d1d5db">5 files changed</text>
+    <text x="56" y="134" fill="#fbbf24">1 meaningful edit</text>
+    <text x="56" y="160" fill="#93c5fd">2 formatting-only changes</text>
+    <text x="56" y="186" fill="#a7f3d0">1 unchanged code move</text>
+    <text x="56" y="212" fill="#c4b5fd">1 import reorder</text>
+
+    <text x="32" y="258" fill="#f9fafb">Review first</text>
+    <text x="56" y="288" fill="#f87171">MEDIUM</text>
+    <text x="136" y="288" fill="#e5e7eb">src/token.rs:4</text>
+    <text x="136" y="314" fill="#d1d5db">numeric literal set changed</text>
+
+    <text x="32" y="360" fill="#f9fafb">Files</text>
+    <text x="56" y="390" fill="#e5e7eb">src/auth.rs</text>
+    <text x="80" y="416" fill="#c4b5fd">⇅ imports reordered only</text>
+    <text x="56" y="452" fill="#e5e7eb">src/token.rs</text>
+    <text x="80" y="478" fill="#a7f3d0">↪ function validate_token moved and modified</text>
+    <text x="80" y="504" fill="#fbbf24">~ literal changed: 5 → 10</text>
+  </g>
+</svg>

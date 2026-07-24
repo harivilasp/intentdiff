@@ -4,6 +4,15 @@
 
 Use it when a normal diff is too noisy because a change mixes reformatting, refactoring, and real behavior-relevant edits.
 
+![intentdiff terminal demo](assets/terminal-demo.svg)
+
+Useful links:
+
+- AI-agent guide: [docs/for-ai-agents.md](docs/for-ai-agents.md)
+- Launch kit: [docs/launch-kit.md](docs/launch-kit.md)
+- Demo output: [docs/demo-output.txt](docs/demo-output.txt)
+- Competitive analysis: [docs/competitive-analysis.md](docs/competitive-analysis.md)
+
 ## Install
 
 Preferred native install:
