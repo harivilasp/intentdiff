@@ -180,6 +180,12 @@ The structured report can include:
 
 Every event includes confidence and evidence. Hidden/noise changes remain represented in JSON so downstream tools do not lose provenance.
 
+Recent engine improvements:
+
+- JSON object key reordering is normalized deterministically for formatting/noise classification.
+- Reordered normalized code lines are reported as likely statement/block movement.
+- String literal changes are classified separately from generic token updates.
+
 ## Supported languages
 
 v0.1 focuses on a practical initial set:

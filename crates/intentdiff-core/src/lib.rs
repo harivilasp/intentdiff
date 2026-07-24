@@ -741,6 +741,16 @@ fn analyze_file(change: RawFileChange, options: &AnalysisOptions, diagnostics: &
             "comments.changed_only",
             "code tokens are unchanged; only non-directive comments changed",
         ));
+    } else if normalized_lines_reordered_only(lang, &old_text, &new_text) {
+        changes.push(event(
+            ChangeKind::MovedUnchanged,
+            path.clone(),
+            None,
+            None,
+            Confidence::medium(),
+            "moves.normalized_lines_reordered",
+            "same normalized code lines appear in a different order; likely statement or block movement",
+        ));
     } else {
         changes.extend(match_entities_within_file(
             lang,
@@ -828,6 +838,12 @@ pub fn normalize_text(lang: Language, text: &str, mode: NormalizationMode) -> No
             .replace(",\n}", "\n}");
         rules.push("normalize.optional_trailing_comma".to_string());
     }
+    if lang == Language::Json {
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(&rendered) {
+            rendered = stable_json(&value);
+            rules.push("normalize.json_key_order".to_string());
+        }
+    }
     if matches!(lang, Language::JavaScript | Language::TypeScript | Language::Tsx) {
         rendered = rendered.replace(";\n", "\n");
         if rendered.ends_with(';') {
@@ -840,6 +856,27 @@ pub fn normalize_text(lang: Language, text: &str, mode: NormalizationMode) -> No
         rules.push("normalize.comments_removed".to_string());
     }
     NormalizedText { rendered, rules }
+}
+
+fn stable_json(value: &serde_json::Value) -> String {
+    match value {
+        serde_json::Value::Object(map) => {
+            let mut fields = map
+                .iter()
+                .map(|(key, value)| {
+                    format!(
+                        "{}:{}",
+                        serde_json::to_string(key).unwrap_or_else(|_| "\"\"".to_string()),
+                        stable_json(value)
+                    )
+                })
+                .collect::<Vec<_>>();
+            fields.sort();
+            format!("{{{}}}", fields.join(","))
+        }
+        serde_json::Value::Array(values) => format!("[{}]", values.iter().map(stable_json).collect::<Vec<_>>().join(",")),
+        _ => value.to_string(),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1196,6 +1233,19 @@ fn classify_token_edits(lang: Language, path: Option<PathBuf>, old_tokens: &[Str
             "numeric literal set changed",
         ));
     }
+    let old_strings = string_literal_tokens(old_tokens);
+    let new_strings = string_literal_tokens(new_tokens);
+    if old_strings != new_strings {
+        events.push(event(
+            ChangeKind::LiteralChanged,
+            path.clone(),
+            None,
+            None,
+            Confidence::medium(),
+            "review.string_literal.changed",
+            "string literal set changed",
+        ));
+    }
     let control = ["if", "else", "match", "for", "while", "loop", "try", "catch"];
     for keyword in control {
         if old_set.contains(&keyword.to_string()) != new_set.contains(&keyword.to_string()) {
@@ -1222,6 +1272,29 @@ fn classify_token_edits(lang: Language, path: Option<PathBuf>, old_tokens: &[Str
         ));
     }
     events
+}
+
+fn string_literal_tokens(tokens: &[String]) -> BTreeSet<String> {
+    let mut strings = BTreeSet::new();
+    let mut index = 0usize;
+    while index + 2 < tokens.len() {
+        let quote = tokens[index].as_str();
+        if matches!(quote, "\"" | "'") {
+            let mut value = String::new();
+            let mut end = index + 1;
+            while end < tokens.len() && tokens[end] != quote {
+                value.push_str(&tokens[end]);
+                end += 1;
+            }
+            if end < tokens.len() {
+                strings.insert(format!("{quote}{value}{quote}"));
+                index = end + 1;
+                continue;
+            }
+        }
+        index += 1;
+    }
+    strings
 }
 
 fn apply_cross_file_moves(files: &mut [FileChange], options: &AnalysisOptions) {
@@ -1506,6 +1579,25 @@ fn non_import_lines(lang: Language, text: &str) -> Vec<String> {
 fn sorted(mut values: Vec<String>) -> Vec<String> {
     values.sort();
     values
+}
+
+fn normalized_lines_reordered_only(lang: Language, old: &str, new: &str) -> bool {
+    if lang == Language::Unknown {
+        return false;
+    }
+    let old_lines = normalized_code_lines(lang, old);
+    let new_lines = normalized_code_lines(lang, new);
+    old_lines.len() >= 3 && old_lines != new_lines && sorted(old_lines.clone()) == sorted(new_lines)
+}
+
+fn normalized_code_lines(lang: Language, text: &str) -> Vec<String> {
+    normalize_text(lang, text, NormalizationMode::CommentsRemoved)
+        .rendered
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && import_lines(lang, line).is_empty())
+        .map(ToOwned::to_owned)
+        .collect()
 }
 
 fn import_reorder_message(lang: Language) -> &'static str {
@@ -1920,6 +2012,69 @@ mod tests {
             .iter()
             .flat_map(|file| file.changes.iter())
             .any(|event| event.kind == ChangeKind::MovedUnchanged));
+    }
+
+    #[test]
+    fn classifies_json_key_reorder_as_formatting() {
+        let report = analyze_changes(
+            DiffSource::Synthetic { name: "test".to_string() },
+            vec![raw(
+                "{\n  \"b\": 2,\n  \"a\": { \"y\": true, \"x\": false }\n}\n",
+                "{\n  \"a\": { \"x\": false, \"y\": true },\n  \"b\": 2\n}\n",
+                "config.json",
+            )],
+            &AnalysisOptions {
+                show_noise: true,
+                ..AnalysisOptions::default()
+            },
+        )
+        .expect("analysis succeeds");
+
+        assert!(matches!(
+            report.files[0].changes[0].kind,
+            ChangeKind::FormattingOnly | ChangeKind::BlankLinesOnly | ChangeKind::WhitespaceOnly
+        ));
+    }
+
+    #[test]
+    fn classifies_reordered_statements_as_move() {
+        let report = analyze_changes(
+            DiffSource::Synthetic { name: "test".to_string() },
+            vec![raw(
+                "fn send() {\n    prepare();\n    validate();\n    commit();\n}\n",
+                "fn send() {\n    validate();\n    prepare();\n    commit();\n}\n",
+                "src/lib.rs",
+            )],
+            &AnalysisOptions {
+                show_noise: true,
+                ..AnalysisOptions::default()
+            },
+        )
+        .expect("analysis succeeds");
+
+        assert!(report.files[0].changes.iter().any(|event| event.kind == ChangeKind::MovedUnchanged));
+    }
+
+    #[test]
+    fn classifies_string_literal_change() {
+        let report = analyze_changes(
+            DiffSource::Synthetic { name: "test".to_string() },
+            vec![raw(
+                "fn endpoint() -> &'static str { \"https://old.example\" }\n",
+                "fn endpoint() -> &'static str { \"https://new.example\" }\n",
+                "src/lib.rs",
+            )],
+            &AnalysisOptions {
+                show_noise: true,
+                ..AnalysisOptions::default()
+            },
+        )
+        .expect("analysis succeeds");
+
+        assert!(report.files[0]
+            .changes
+            .iter()
+            .any(|event| event.kind == ChangeKind::LiteralChanged && event.evidence[0].rule_id == "review.string_literal.changed"));
     }
 
     proptest! {
