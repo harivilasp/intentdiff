@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "intentdiff"
+version = "0.1.0"
+description = "A structure-aware Git diff that separates formatting, movement, refactoring, and meaningful edits."
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+authors = [{ name = "intentdiff contributors" }]
+keywords = ["diff", "git", "review", "rust", "cli"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Rust",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Version Control :: Git"
+]
+
+[project.urls]
+Homepage = "https://github.com/harivilasp/intentdiff"
+Repository = "https://github.com/harivilasp/intentdiff"
+Issues = "https://github.com/harivilasp/intentdiff/issues"
+
+[project.scripts]
+intentdiff = "intentdiff.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

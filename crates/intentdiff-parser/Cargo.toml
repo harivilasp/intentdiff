@@ -1,0 +1,11 @@
+[package]
+name = "intentdiff-parser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Language detection, tokenization, normalization, and entity extraction for intentdiff."
+
+[dependencies]
+intentdiff-core = { path = "../intentdiff-core", version = "0.1.0" }

@@ -1,0 +1,62 @@
+[workspace]
+members = [
+  "crates/intentdiff-cli",
+  "crates/intentdiff-core",
+  "crates/intentdiff-git",
+  "crates/intentdiff-parser",
+  "crates/intentdiff-match",
+  "crates/intentdiff-classify",
+  "crates/intentdiff-render",
+  "crates/intentdiff-config",
+  "crates/intentdiff-test-support",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.78"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/harivilasp/intentdiff"
+homepage = "https://github.com/harivilasp/intentdiff"
+documentation = "https://docs.rs/intentdiff-core"
+authors = ["intentdiff contributors"]
+description = "A structure-aware Git diff that separates formatting, movement, refactoring, and meaningful edits."
+keywords = ["diff", "git", "review", "cli", "syntax"]
+categories = ["command-line-utilities", "development-tools"]
+
+[workspace.dependencies]
+anyhow = "1.0.98"
+assert_cmd = "2.0.17"
+clap = { version = "4.5.41", features = ["derive", "env", "wrap_help"] }
+clap_complete = "4.5.55"
+criterion = "0.6.0"
+globset = "0.4.16"
+ignore = "0.4.23"
+insta = { version = "1.43.1", features = ["json", "redactions"] }
+predicates = "3.1.3"
+proptest = "1.6.0"
+regex = "1.11.1"
+schemars = { version = "0.8.22", features = ["preserve_order"] }
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = { version = "1.0.141", features = ["preserve_order"] }
+serde_yaml = "0.9.34"
+sha2 = "0.10.9"
+similar = "2.7.0"
+tempfile = "3.20.0"
+thiserror = "2.0.12"
+toml = { version = "0.8.23", features = ["preserve_order"] }
+unicode-segmentation = "1.12.0"
+unicode-width = "0.2.1"
+walkdir = "2.5.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.bench]
+inherits = "release"
+debug = true
+strip = false

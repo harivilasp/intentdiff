@@ -1,0 +1,14 @@
+[package]
+name = "intentdiff-render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Terminal, JSON, SARIF, HTML, and summary renderers for intentdiff."
+
+[dependencies]
+schemars.workspace = true
+serde_json.workspace = true
+intentdiff-core = { path = "../intentdiff-core", version = "0.1.0" }
+thiserror.workspace = true

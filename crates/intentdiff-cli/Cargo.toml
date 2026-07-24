@@ -1,0 +1,31 @@
+[package]
+name = "intentdiff"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[[bin]]
+name = "intentdiff"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+schemars.workspace = true
+serde_json.workspace = true
+intentdiff-config = { path = "../intentdiff-config", version = "0.1.0" }
+intentdiff-core = { path = "../intentdiff-core", version = "0.1.0" }
+intentdiff-git = { path = "../intentdiff-git", version = "0.1.0" }
+intentdiff-render = { path = "../intentdiff-render", version = "0.1.0" }
+toml.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+predicates.workspace = true
+tempfile.workspace = true

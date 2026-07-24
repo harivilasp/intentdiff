@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0",
+  "description": "Structure-aware Git diff that separates formatting, movement, refactoring, and meaningful edits",
+  "homepage": "https://github.com/harivilasp/intentdiff",
+  "license": "MIT OR Apache-2.0",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/harivilasp/intentdiff/releases/download/v0.1.0/intentdiff-x86_64-pc-windows-msvc.zip",
+      "hash": "REPLACE_WITH_RELEASE_SHA256"
+    }
+  },
+  "bin": "intentdiff.exe"
+}

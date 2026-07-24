@@ -1,0 +1,36 @@
+{
+  "name": "intentdiff",
+  "version": "0.1.0",
+  "description": "A structure-aware Git diff that separates formatting, movement, refactoring, and meaningful edits.",
+  "license": "MIT OR Apache-2.0",
+  "homepage": "https://github.com/harivilasp/intentdiff",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harivilasp/intentdiff.git"
+  },
+  "bugs": {
+    "url": "https://github.com/harivilasp/intentdiff/issues"
+  },
+  "bin": {
+    "intentdiff": "bin/intentdiff.js"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "keywords": [
+    "diff",
+    "git",
+    "review",
+    "rust",
+    "cli"
+  ],
+  "scripts": {
+    "test": "node bin/intentdiff.js --version || true"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

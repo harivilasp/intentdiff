@@ -1,0 +1,13 @@
+[package]
+name = "intentdiff-test-support"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Test support utilities for intentdiff."
+
+[dependencies]
+intentdiff-core = { path = "../intentdiff-core", version = "0.1.0" }
+tempfile.workspace = true
