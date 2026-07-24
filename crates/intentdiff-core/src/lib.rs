@@ -659,6 +659,12 @@ fn analyze_file(change: RawFileChange, options: &AnalysisOptions, diagnostics: &
             "file.added",
             "file added",
         ));
+        changes.extend(
+            new_entities
+                .iter()
+                .enumerate()
+                .map(|(index, entity)| entity_change_event(ChangeKind::Added, path.clone(), entity, index)),
+        );
     } else if change.status == FileStatus::Deleted {
         changes.push(event(
             ChangeKind::Deleted,
@@ -669,6 +675,12 @@ fn analyze_file(change: RawFileChange, options: &AnalysisOptions, diagnostics: &
             "file.deleted",
             "file deleted",
         ));
+        changes.extend(
+            old_entities
+                .iter()
+                .enumerate()
+                .map(|(index, entity)| entity_change_event(ChangeKind::Deleted, path.clone(), entity, index)),
+        );
     } else if old_text.replace("\r\n", "\n") != new_text.replace("\r\n", "\n") && strip_all_space(&old_text) == strip_all_space(&new_text) {
         changes.push(event(
             ChangeKind::WhitespaceOnly,
@@ -1701,6 +1713,51 @@ fn event(
     }
 }
 
+fn entity_change_event(kind: ChangeKind, path: Option<PathBuf>, entity: &Entity, index: usize) -> ChangeEvent {
+    let (old_range, new_range, old_entity, new_entity, rule_id, message) = match kind {
+        ChangeKind::Added => (
+            None,
+            Some(entity.range.clone()),
+            None,
+            Some(entity.reference.clone()),
+            "entity.added",
+            format!("{} `{}` added", entity_kind_name(entity.reference.kind), entity.reference.name),
+        ),
+        ChangeKind::Deleted => (
+            Some(entity.range.clone()),
+            None,
+            Some(entity.reference.clone()),
+            None,
+            "entity.deleted",
+            format!("{} `{}` deleted", entity_kind_name(entity.reference.kind), entity.reference.name),
+        ),
+        _ => (
+            None,
+            None,
+            None,
+            None,
+            "entity.changed",
+            format!("{} `{}` changed", entity_kind_name(entity.reference.kind), entity.reference.name),
+        ),
+    };
+    ChangeEvent {
+        id: make_id(&path, kind, index),
+        kind,
+        old_range,
+        new_range,
+        old_entity,
+        new_entity,
+        confidence: Confidence::certain(),
+        evidence: vec![Evidence {
+            rule_id: rule_id.to_string(),
+            message,
+            old_excerpt: None,
+            new_excerpt: None,
+        }],
+        children: Vec::new(),
+    }
+}
+
 fn make_id(path: &Option<PathBuf>, kind: ChangeKind, index: usize) -> ChangeId {
     let mut hasher = Sha256::new();
     hasher.update(path.as_ref().map_or_else(String::new, |p| p.display().to_string()).as_bytes());
@@ -1826,6 +1883,43 @@ mod tests {
             .iter()
             .any(|event| event.kind == ChangeKind::ProbableRename
                 || event.children.iter().any(|child| child.kind == ChangeKind::ProbableRename)));
+    }
+
+    #[test]
+    fn detects_function_moved_across_added_and_deleted_files() {
+        let function = "pub fn validate_token(token: &str) -> bool {\n    token.len() > 8\n}\n";
+        let report = analyze_changes(
+            DiffSource::Synthetic { name: "test".to_string() },
+            vec![
+                RawFileChange {
+                    old_path: Some(PathBuf::from("src/auth.rs")),
+                    new_path: None,
+                    old_content: Some(function.as_bytes().to_vec()),
+                    new_content: None,
+                    status: FileStatus::Deleted,
+                    git_similarity: None,
+                },
+                RawFileChange {
+                    old_path: None,
+                    new_path: Some(PathBuf::from("src/token.rs")),
+                    old_content: None,
+                    new_content: Some(function.as_bytes().to_vec()),
+                    status: FileStatus::Added,
+                    git_similarity: None,
+                },
+            ],
+            &AnalysisOptions {
+                show_noise: true,
+                ..AnalysisOptions::default()
+            },
+        )
+        .expect("analysis succeeds");
+
+        assert!(report
+            .files
+            .iter()
+            .flat_map(|file| file.changes.iter())
+            .any(|event| event.kind == ChangeKind::MovedUnchanged));
     }
 
     proptest! {

@@ -306,11 +306,33 @@ cargo bench -p intentdiff-core --bench engine
 
 ## Roadmap
 
-1. Add pinned tree-sitter parser backends.
-2. Add formatter verification adapters.
-3. Expand move matching to statement/subtree granularity.
-4. Add native prebuilt npm/PyPI packages.
-5. Add richer screenshots and terminal recordings.
+### Near term
+
+1. Pinned tree-sitter parser backends
+   - Add real parser adapters for Rust, Python, JavaScript, TypeScript, TSX, JSON, YAML, TOML, and Markdown.
+   - Keep parser failures non-fatal and preserve token/text fallback.
+   - Acceptance: malformed fixtures still report visible changes and parser diagnostics.
+
+2. Formatter verification adapters
+   - Add explicitly configured adapters for `rustfmt`, `black`/`ruff format`, and `prettier`.
+   - Run only on temporary copies, with timeouts and provenance.
+   - Acceptance: formatter-verified events state the formatter version and assumptions.
+
+3. Stronger move matching
+   - Expand from top-level entities to statement/subtree movement.
+   - Improve ambiguous-match reporting for repeated boilerplate.
+   - Acceptance: moved functions across added/deleted files are reported as moves, not just add/delete.
+
+### Distribution and adoption
+
+4. Native prebuilt npm/PyPI packages
+   - Release binaries are now automated in `.github/workflows/release-binaries.yml`.
+   - Next step: npm/PyPI shims should download and verify the correct release archive by platform instead of requiring Cargo.
+
+5. Richer demos
+   - Demo source script: [`scripts/demo.sh`](scripts/demo.sh)
+   - Sample terminal output: [`docs/demo-output.txt`](docs/demo-output.txt)
+   - Next step: add SVG screenshots and an asciinema terminal recording to the README.
 
 ## Contributing
 

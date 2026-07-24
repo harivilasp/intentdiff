@@ -1,0 +1,24 @@
+Summary
+  1 files changed
+  1 meaningful edits
+  0 formatting-only changes
+  1 unchanged code moves
+  0 import reorders
+  1 hidden noise events
+
+Review first
+  Medium  src/auth.rs:1
+        numeric literal set changed
+
+Files
+  src/auth.rs
+    analysis: Tokens / Rust
+    ~ LiteralChanged (Medium, 0.70)
+      numeric literal set changed
+Hidden noise
+  8 changed text lines collapsed into 1 visible structural events
+
+Confidence
+  Move detection: high
+  Formatting classification: not applicable
+  Rename classification: not applicable
