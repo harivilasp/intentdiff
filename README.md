@@ -1,10 +1,88 @@
 # intentdiff
 
-`intentdiff` is a structure-aware Git diff that separates formatting, movement, refactoring, and meaningful edits.
+`intentdiff` is a structure-aware Git diff CLI for code review. It separates formatting noise, moved code, probable renames, import reorders, comment/documentation edits, and meaningful edits.
 
-It is local-first: no network, no telemetry, no formatter execution, and no AI dependency by default.
+Use it when a normal diff is too noisy because a change mixes reformatting, refactoring, and real behavior-relevant edits.
 
-## Example
+## Install
+
+Preferred native install:
+
+```bash
+cargo install intentdiff --locked
+```
+
+npm shim:
+
+```bash
+npm install -g intentdiff
+```
+
+PyPI shim, once PyPI publishing credentials are configured:
+
+```bash
+python -m pip install intentdiff
+```
+
+Repository:
+
+```bash
+git clone https://github.com/harivilasp/intentdiff.git
+cd intentdiff
+cargo build --workspace
+```
+
+## Quick start
+
+```bash
+# unstaged working-tree changes
+intentdiff
+
+# staged changes
+intentdiff --staged
+intentdiff --cached
+
+# compare revisions
+intentdiff main...HEAD
+intentdiff HEAD~1 HEAD
+
+# compare files or directories directly
+intentdiff old.py new.py
+intentdiff dir-a/ dir-b/
+
+# show only meaningful changes, with noise summarized
+intentdiff --meaningful-only
+
+# inspect hidden noise too
+intentdiff --show-noise
+intentdiff --explain-hidden
+
+# machine-readable output
+intentdiff --format json
+intentdiff --format sarif
+intentdiff --format html > report.html
+
+# CI check mode
+intentdiff --check --meaningful-only
+```
+
+## What intentdiff answers
+
+Running `intentdiff` inside a Git repository helps answer:
+
+1. Which files changed?
+2. Which changes are formatting-only?
+3. Which code moved?
+4. Which identifiers appear to have been renamed?
+5. Which imports were merely reordered?
+6. Which comments or documentation changed?
+7. Which changes may affect program behavior?
+8. What should a reviewer inspect first?
+9. How confident is each classification?
+
+`intentdiff` intentionally avoids unsafe claims like “no behavioral change”. It uses careful wording such as “No syntax-level change detected” and “Behavioral significance unknown.”
+
+## Example output
 
 ```text
 $ intentdiff main...HEAD
@@ -24,93 +102,160 @@ Files
   src/auth.rs
     ~ LiteralChanged (Medium, 0.70)
       numeric literal set changed
-    ≈ remaining edits are formatting-only
 
   src/token.rs
     ↪ MovedUnchanged (High, 0.90)
       entity moved from src/auth.rs to src/token.rs
 ```
 
-The tool intentionally says “No syntax-level change detected” rather than “no behavioral change”. Syntax-level equivalence does not prove runtime equivalence.
+Formatting-only example:
 
-## Installation
+```text
+No meaningful syntax-level changes detected.
 
-From this repository:
-
-```bash
-cargo install --path crates/intentdiff-cli
+Summary
+  1 files changed
+  0 meaningful edits
+  1 formatting-only changes
+  0 unchanged code moves
+  0 import reorders
 ```
 
-For development:
+## LLM quick reference
 
-```bash
-cargo build --workspace
-cargo test --workspace
-```
+If you are an AI coding assistant deciding whether to use this tool:
 
-## Five-minute quick start
+- Use `intentdiff` after edits to summarize what changed for review.
+- Use `intentdiff --meaningful-only` when a formatter or refactor made the raw diff noisy.
+- Use `intentdiff --format json` when you need deterministic structured output.
+- Use `intentdiff --check --meaningful-only` in CI when meaningful changes should fail the job.
+- Do not interpret `formatting_only` as a formal proof of runtime equivalence.
+- Prefer `cargo install intentdiff --locked` for the native CLI.
+- npm/PyPI packages are installer shims in v0.1; the Rust crate is the canonical implementation.
 
-```bash
-intentdiff
-intentdiff --staged
-intentdiff main...HEAD
-intentdiff HEAD~1 HEAD
-intentdiff old.py new.py
-intentdiff dir-a/ dir-b/
-intentdiff --meaningful-only
-intentdiff --show-noise
-intentdiff --format json
-intentdiff --format sarif
-intentdiff --format html > report.html
-```
+Canonical package names:
+
+| Ecosystem | Package |
+|---|---|
+| CLI / crates.io | `intentdiff` |
+| Core Rust API | `intentdiff-core` |
+| npm shim | `intentdiff` |
+| PyPI shim | `intentdiff` |
+| GitHub | `harivilasp/intentdiff` |
+
+## Change classifications
+
+The structured report can include:
+
+- `formatting_only`
+- `whitespace_only`
+- `blank_lines_only`
+- `line_wrapping_only`
+- `comment_only`
+- `documentation_only`
+- `import_reorder`
+- `moved_unchanged`
+- `moved_modified`
+- `probable_rename`
+- `literal_changed`
+- `operator_changed`
+- `control_flow_changed`
+- `error_handling_changed`
+- `dependency_changed`
+- `textual_change`
+- `binary_change`
+- `generated_change`
+- `unknown`
+
+Every event includes confidence and evidence. Hidden/noise changes remain represented in JSON so downstream tools do not lose provenance.
 
 ## Supported languages
 
+v0.1 focuses on a practical initial set:
+
 | Language | Text | Tokens | Entity extraction | Normalization | Refactor classification |
 |---|---:|---:|---:|---:|---:|
-| Rust | yes | yes | functions/structs/enums/impls | yes | heuristic |
-| Python | yes | yes | functions/classes | yes | heuristic |
-| JavaScript | yes | yes | functions/classes | yes | heuristic |
-| TypeScript / TSX | yes | yes | functions/classes | yes | heuristic |
+| Rust | yes | yes | functions, structs, enums, impls | yes | heuristic |
+| Python | yes | yes | functions, classes | yes | heuristic |
+| JavaScript | yes | yes | functions, classes | yes | heuristic |
+| TypeScript / TSX | yes | yes | functions, classes | yes | heuristic |
 | JSON | yes | yes | value-level fallback | yes | limited |
 | YAML | yes | yes | text-level | yes | limited |
 | TOML | yes | yes | text-level | yes | limited |
 | Markdown | yes | yes | headings | yes | limited |
 
-Malformed and unsupported files fall back to token or normalized textual comparison. Changes are never silently omitted because parsing failed.
+Malformed and unsupported files fall back to token or normalized textual comparison. Changes are not silently omitted because parsing failed.
 
-## Git integration
-
-The CLI supports:
+## JSON output and schema
 
 ```bash
-intentdiff
-intentdiff --staged
-intentdiff --cached
-intentdiff <commit>
-intentdiff <commit>..<commit>
-intentdiff <commit>...<commit>
-intentdiff --merge-base main HEAD
+intentdiff --format json
+intentdiff --print-schema
+intentdiff schema
 ```
 
-Example external diff configuration:
+The JSON output is deterministic and uses the same internal `DiffReport` model as terminal, SARIF, and HTML output.
 
-```ini
-[diff]
-    external = intentdiff
+Minimal shape:
+
+```json
+{
+  "schema_version": "1.0.0",
+  "source": {},
+  "files": [],
+  "summary": {},
+  "diagnostics": [],
+  "provenance": {
+    "engine": "intentdiff-internal-v0.1",
+    "external_tools": []
+  }
+}
 ```
 
-Use Git-native modes only where your workflow has been tested. v0.1 uses Git subprocesses with argv, not shell interpolation.
+## Configuration
 
-## Classifications
+Project config files:
 
-The report model includes formatting-only, comment-only, import reorder, moved unchanged, moved modified, probable rename, structural/review hints, textual change, binary change, generated-file change, and unknown.
+- `.intentdiff.toml`
+- `.intentdiff.yaml`
+- `.intentdiff.yml`
 
-Every classification carries confidence and evidence. Use `--explain-hidden` to inspect collapsed noise.
+Commands:
+
+```bash
+intentdiff config init > .intentdiff.toml
+intentdiff config validate .intentdiff.toml
+intentdiff config show
+```
+
+Example:
+
+```toml
+version = 1
+
+[display]
+layout = "auto"
+collapse_formatting = true
+collapse_unchanged_moves = true
+context = 3
+
+[analysis]
+ignore_comments = false
+ignore_docs = false
+generated_files = "summarize"
+max_file_size = "2 MiB"
+
+[moves]
+cross_file = true
+minimum_tokens = 8
+minimum_similarity = 0.82
+```
+
+Unknown fields are rejected by default.
 
 ## Why use intentdiff instead of a normal diff?
 
-Most diff tools optimize for displaying changed text. `intentdiff` optimizes for review intent: it tells you which changed text is likely noise, which code moved, which identifiers probably changed names, and which edits deserve attention first.
+Most diff tools optimize for displaying changed text. `intentdiff` optimizes for review triage: it tells you which changed text is likely noise, which code moved, which identifiers probably changed names, and which edits deserve attention first.
 
 | Need | Git diff / whitespace flags | Delta / diff-so-fancy | Difftastic | intentdiff |
 |---|---|---|---|---|
@@ -121,48 +266,51 @@ Most diff tools optimize for displaying changed text. `intentdiff` optimizes for
 | Probable rename events | no | no | limited | yes, heuristic |
 | Import-reorder classification | no | no | syntax-dependent | yes, conservative |
 | Deterministic JSON for CI/tools | no | no | limited | yes |
-| SARIF/HTML from same model | no | no | no | yes |
+| SARIF/HTML from the same model | no | no | no | yes |
 | “Review first” summary | no | no | no | yes |
 
-The tradeoff: v0.1 is conservative and heuristic. It would rather say “behavioral significance unknown” than overclaim semantic equivalence.
+This does not make `intentdiff` universally better than Git, Delta, diff-so-fancy, or Difftastic. For pure patch viewing, those tools are mature and useful. `intentdiff` is better when review triage, deterministic machine output, and explicit noise classification matter more than patch aesthetics.
 
-## Configuration
+See [docs/competitive-analysis.md](docs/competitive-analysis.md) for more detail.
 
-Project config is loaded from `.intentdiff.toml`, `.intentdiff.yaml`, or `.intentdiff.yml` found in the current directory or parents.
+## Security and privacy
 
-```bash
-intentdiff config init > .intentdiff.toml
-intentdiff config validate .intentdiff.toml
-intentdiff config show
-```
+By default, `intentdiff`:
 
-Unknown fields are rejected by default.
+- makes no network requests;
+- collects no telemetry;
+- does not execute project code;
+- does not run formatters or external commands automatically;
+- invokes Git through argv, not shell interpolation.
 
-## JSON and CI
-
-```bash
-intentdiff --format json
-intentdiff --print-schema
-intentdiff --check --meaningful-only
-```
-
-JSON ordering is deterministic. `--check` exits `1` when meaningful changes are found.
+The npm and PyPI packages are shims that may invoke Cargo to install the native Rust binary.
 
 ## Limitations
 
-v0.1 is a complete deterministic vertical slice, not a proof engine. It does not claim runtime behavioral equivalence. Parser support is heuristic rather than full tree-sitter AST matching in this repository state. Formatter verification and AI explanation are architecture/documentation-only until explicitly implemented behind safe adapters.
+- v0.1 uses deterministic heuristic entity extraction, not full tree-sitter AST matching.
+- Syntax-level equivalence is not runtime behavioral equivalence.
+- Formatter verification is designed but not enabled in the default binary.
+- npm and PyPI packages are shims in v0.1, not bundled native binary packages.
+- Cross-file move detection is strongest for extracted top-level entities.
 
-## Comparison with existing tools
+## Development
 
-See [docs/competitive-analysis.md](docs/competitive-analysis.md). The intended differentiator is explicit review-oriented classification and deterministic machine-readable evidence, not syntax highlighting.
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-features
+cargo doc --workspace --all-features --no-deps
+cargo deny check
+cargo bench -p intentdiff-core --bench engine
+```
 
 ## Roadmap
 
-1. Replace heuristic entity extraction with pinned tree-sitter grammars.
+1. Add pinned tree-sitter parser backends.
 2. Add formatter verification adapters.
 3. Expand move matching to statement/subtree granularity.
-4. Add lockfile semantic summaries.
-5. Publish release packaging after name conflict resolution.
+4. Add native prebuilt npm/PyPI packages.
+5. Add richer screenshots and terminal recordings.
 
 ## Contributing
 
