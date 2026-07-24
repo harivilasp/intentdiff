@@ -123,11 +123,11 @@ impl Default for ExternalToolConfig {
 #[derive(Debug, Error)]
 pub enum ConfigError {
     #[error("failed to read config {path}: {source}")]
-    Read { path: PathBuf, source: std::io::Error },
+    Read { path: Box<PathBuf>, source: std::io::Error },
     #[error("failed to parse TOML config {path}: {source}")]
-    Toml { path: PathBuf, source: toml::de::Error },
+    Toml { path: Box<PathBuf>, source: toml::de::Error },
     #[error("failed to parse YAML config {path}: {source}")]
-    Yaml { path: PathBuf, source: serde_yaml::Error },
+    Yaml { path: Box<PathBuf>, source: serde_yaml::Error },
     #[error("unsupported config version {0}")]
     Version(u32),
     #[error("invalid size value `{0}`")]
@@ -160,16 +160,16 @@ pub fn load_project_config(start: &Path) -> Result<Option<(PathBuf, IntentDiffCo
 /// Returns parse and IO errors.
 pub fn load_config(path: &Path) -> Result<IntentDiffConfig, ConfigError> {
     let text = fs::read_to_string(path).map_err(|source| ConfigError::Read {
-        path: path.to_path_buf(),
+        path: Box::new(path.to_path_buf()),
         source,
     })?;
     let config = match path.extension().and_then(|ext| ext.to_str()) {
         Some("yaml" | "yml") => serde_yaml::from_str(&text).map_err(|source| ConfigError::Yaml {
-            path: path.to_path_buf(),
+            path: Box::new(path.to_path_buf()),
             source,
         })?,
         _ => toml::from_str(&text).map_err(|source| ConfigError::Toml {
-            path: path.to_path_buf(),
+            path: Box::new(path.to_path_buf()),
             source,
         })?,
     };
