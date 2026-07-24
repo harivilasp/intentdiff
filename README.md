@@ -1,5 +1,12 @@
 # intentdiff
 
+[![PyPI](https://img.shields.io/pypi/v/intentdiff)](https://pypi.org/project/intentdiff/)
+[![PyPI Downloads](https://img.shields.io/pypi/dm/intentdiff)](https://pypistats.org/packages/intentdiff)
+[![npm](https://img.shields.io/npm/v/intentdiff)](https://www.npmjs.com/package/intentdiff)
+[![npm Downloads](https://img.shields.io/npm/dm/intentdiff)](https://www.npmjs.com/package/intentdiff)
+[![Crates.io](https://img.shields.io/crates/v/intentdiff)](https://crates.io/crates/intentdiff)
+[![Crates.io Downloads](https://img.shields.io/crates/d/intentdiff)](https://crates.io/crates/intentdiff)
+
 `intentdiff` is a structure-aware Git diff CLI for code review. It separates formatting noise, moved code, probable renames, import reorders, comment/documentation edits, and meaningful edits.
 
 Use it when a normal diff is too noisy because a change mixes reformatting, refactoring, and real behavior-relevant edits.
