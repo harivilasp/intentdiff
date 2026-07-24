@@ -2,7 +2,7 @@
 
 `intentdiff` is a structure-aware Git diff for code review. It helps developers see what actually changed by separating formatting noise, moved code, probable renames, import reorders, comment/doc edits, and meaningful edits.
 
-This PyPI package provides the `intentdiff` command for Python users.
+This PyPI package provides the `intentdiff` command for Python users and AI coding agents that install tools with `pip`.
 
 ## Install
 
@@ -11,7 +11,9 @@ python -m pip install intentdiff
 intentdiff --help
 ```
 
-This package is currently a lightweight installer shim. On first run it installs the native Rust CLI with:
+This package is an installer shim. On first run it tries to download the matching native binary from the GitHub release, verifies `checksums.txt` when present, caches it under the user cache directory, and then runs it.
+
+If no native archive is available for the current platform, it falls back to:
 
 ```bash
 cargo install intentdiff --locked
@@ -20,7 +22,8 @@ cargo install intentdiff --locked
 Requirements:
 
 - Python 3.8+
-- Rust/Cargo available on `PATH`, unless `INTENTDIFF_BINARY` points to a preinstalled native binary
+- Rust/Cargo available on `PATH` only when a prebuilt release binary is unavailable
+- Or `INTENTDIFF_BINARY` pointing to a preinstalled native binary
 
 If you already installed the native binary:
 
@@ -69,22 +72,7 @@ intentdiff --check --meaningful-only
 - `binary_change`
 - `unknown`
 
-Every classification includes confidence and evidence in JSON output. The tool does not casually claim runtime behavioral equivalence.
-
-## Example
-
-```text
-Summary
-  5 files changed
-  1 meaningful edits
-  2 formatting-only changes
-  1 unchanged code moves
-  1 import reorders
-
-Review first
-  Medium  src/auth.rs:81
-        numeric literal set changed
-```
+Every classification includes confidence and evidence in JSON output. The tool does not casually claim runtime equivalence.
 
 ## Language support
 
@@ -103,14 +91,14 @@ Malformed and unsupported files fall back to token or normalized textual compari
 
 ## Privacy and safety
 
-By default, `intentdiff`:
+By default, the Rust CLI:
 
 - makes no network requests;
 - collects no telemetry;
 - does not execute project code;
 - does not run formatters or external tools automatically.
 
-The PyPI shim may invoke Cargo to install the Rust binary. The core CLI remains local-first.
+The PyPI shim may make a one-time GitHub release download or invoke Cargo to install the Rust binary. The core CLI remains local-first and does not make network requests during analysis.
 
 ## More information
 
@@ -120,4 +108,4 @@ The PyPI shim may invoke Cargo to install the Rust binary. The core CLI remains 
 
 ## Current limitation
 
-This PyPI package is a shim in v0.1, not a bundled native wheel containing the Rust binary. Prebuilt platform wheels are planned.
+This PyPI package is a shim in v0.1, not a wheel with bundled per-platform Rust binaries. The shim caches prebuilt GitHub release binaries when available and falls back to Cargo.

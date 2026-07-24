@@ -775,6 +775,7 @@ fn analyze_file(change: RawFileChange, options: &AnalysisOptions, diagnostics: &
         }
     }
 
+    let analysis_level = analysis_level_for(lang, &parse_status);
     FileChange {
         old_path: change.old_path,
         new_path: change.new_path,
@@ -782,11 +783,7 @@ fn analyze_file(change: RawFileChange, options: &AnalysisOptions, diagnostics: &
         language: Some(lang),
         capabilities: lang.capabilities(),
         parsing: parse_status,
-        analysis_level: if lang == Language::Unknown {
-            AnalysisLevel::NormalizedText
-        } else {
-            AnalysisLevel::Tokens
-        },
+        analysis_level,
         changes,
         hidden_changes: Vec::new(),
         metrics: FileMetrics {
@@ -1616,19 +1613,23 @@ fn parse_status(lang: Language, old: &str, new: &str, path: Option<&PathBuf>, di
     }
     let mut local = Vec::new();
     for (label, text) in [("old", old), ("new", new)] {
-        if likely_malformed(lang, text) {
-            local.push(Diagnostic {
-                severity: Severity::Low,
-                rule_id: "parser.recovered".to_string(),
-                message: format!("{label} content appears malformed; token/text fallback remains enabled"),
-                range: path.map(|p| SourceRange {
-                    path: Some(p.clone()),
-                    start_line: 1,
-                    start_column: 1,
-                    end_line: 1,
-                    end_column: 1,
-                }),
-            });
+        match parse_with_tree_sitter(lang, text) {
+            Ok(has_error) if has_error => local.push(parser_diagnostic(
+                path,
+                "parser.recovered",
+                format!("{label} content parsed with tree-sitter errors; token/text fallback remains enabled"),
+            )),
+            Ok(_) => {}
+            Err(message) if likely_malformed(lang, text) => local.push(parser_diagnostic(
+                path,
+                "parser.recovered",
+                format!("{label} content appears malformed ({message}); token/text fallback remains enabled"),
+            )),
+            Err(message) => local.push(parser_diagnostic(
+                path,
+                "parser.unavailable",
+                format!("{label} syntax parser unavailable ({message}); token/text fallback remains enabled"),
+            )),
         }
     }
     if local.is_empty() {
@@ -1636,6 +1637,47 @@ fn parse_status(lang: Language, old: &str, new: &str, path: Option<&PathBuf>, di
     } else {
         diagnostics.extend(local.clone());
         ParseStatus::Recovered { diagnostics: local }
+    }
+}
+
+fn parser_diagnostic(path: Option<&PathBuf>, rule_id: &str, message: String) -> Diagnostic {
+    Diagnostic {
+        severity: Severity::Low,
+        rule_id: rule_id.to_string(),
+        message,
+        range: path.map(|p| SourceRange {
+            path: Some(p.clone()),
+            start_line: 1,
+            start_column: 1,
+            end_line: 1,
+            end_column: 1,
+        }),
+    }
+}
+
+fn parse_with_tree_sitter(lang: Language, text: &str) -> Result<bool, String> {
+    let tree_sitter_language = match lang {
+        Language::Rust => tree_sitter_rust::LANGUAGE.into(),
+        Language::Python => tree_sitter_python::LANGUAGE.into(),
+        Language::JavaScript => tree_sitter_javascript::LANGUAGE.into(),
+        Language::TypeScript => tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
+        Language::Tsx => tree_sitter_typescript::LANGUAGE_TSX.into(),
+        Language::Json | Language::Yaml | Language::Toml | Language::Markdown => return Ok(likely_malformed(lang, text)),
+        Language::Unknown => return Err("unsupported language".to_string()),
+    };
+    let mut parser = tree_sitter::Parser::new();
+    parser.set_language(&tree_sitter_language).map_err(|error| error.to_string())?;
+    let tree = parser.parse(text, None).ok_or_else(|| "tree-sitter produced no tree".to_string())?;
+    Ok(tree.root_node().has_error())
+}
+
+fn analysis_level_for(lang: Language, parse_status: &ParseStatus) -> AnalysisLevel {
+    match (lang, parse_status) {
+        (Language::Unknown, _) => AnalysisLevel::NormalizedText,
+        (_, ParseStatus::Parsed | ParseStatus::Recovered { .. }) if lang.capabilities().contains(&LanguageCapability::SyntaxTree) => {
+            AnalysisLevel::SyntaxTree
+        }
+        _ => AnalysisLevel::Tokens,
     }
 }
 
@@ -2075,6 +2117,34 @@ mod tests {
             .changes
             .iter()
             .any(|event| event.kind == ChangeKind::LiteralChanged && event.evidence[0].rule_id == "review.string_literal.changed"));
+    }
+
+    #[test]
+    fn parsed_code_reports_syntax_tree_analysis_level() {
+        let report = analyze_changes(
+            DiffSource::Synthetic { name: "test".to_string() },
+            vec![raw(
+                "fn add(a: i32, b: i32) -> i32 { a + b }\n",
+                "fn add(a: i32, b: i32) -> i32 { a - b }\n",
+                "src/lib.rs",
+            )],
+            &AnalysisOptions::default(),
+        )
+        .expect("analysis succeeds");
+        assert_eq!(report.files[0].parsing, ParseStatus::Parsed);
+        assert_eq!(report.files[0].analysis_level, AnalysisLevel::SyntaxTree);
+    }
+
+    #[test]
+    fn malformed_code_reports_parser_recovery() {
+        let report = analyze_changes(
+            DiffSource::Synthetic { name: "test".to_string() },
+            vec![raw("def broken(:\n", "def broken(x):\n    return x\n", "broken.py")],
+            &AnalysisOptions::default(),
+        )
+        .expect("analysis succeeds");
+        assert!(matches!(report.files[0].parsing, ParseStatus::Recovered { .. }));
+        assert_eq!(report.files[0].analysis_level, AnalysisLevel::SyntaxTree);
     }
 
     proptest! {

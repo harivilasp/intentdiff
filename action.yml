@@ -1,0 +1,32 @@
+name: intentdiff
+description: Structure-aware Git diff for review triage in CI.
+author: intentdiff contributors
+branding:
+  icon: git-pull-request
+  color: purple
+inputs:
+  args:
+    description: Arguments passed to intentdiff.
+    required: false
+    default: --check --meaningful-only
+  version:
+    description: Cargo package version to install. Use "latest" for the newest crates.io release.
+    required: false
+    default: latest
+runs:
+  using: composite
+  steps:
+    - name: Install intentdiff
+      shell: bash
+      run: |
+        set -euo pipefail
+        if command -v intentdiff >/dev/null 2>&1; then
+          intentdiff --version
+        elif [ "${{ inputs.version }}" = "latest" ]; then
+          cargo install intentdiff --locked
+        else
+          cargo install intentdiff --locked --version "${{ inputs.version }}"
+        fi
+    - name: Run intentdiff
+      shell: bash
+      run: intentdiff ${{ inputs.args }}

@@ -3,199 +3,305 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>intentdiff — structure-aware Git diff for code review</title>
+    <title>intentdiff — structure-aware Git diff for code review and AI agents</title>
     <meta
       name="description"
-      content="intentdiff is a structure-aware Git diff CLI that collapses formatting noise and highlights moved code, probable renames, import reorders, and meaningful edits."
+      content="intentdiff is a structure-aware Git diff CLI that separates formatting noise, moved code, probable renames, import reorders, comments, docs, and meaningful edits for human reviewers and AI coding agents."
     />
-    <meta name="keywords" content="git diff, code review, semantic diff, structural diff, Rust CLI, AI coding agents, Codex, Claude Code" />
-    <meta property="og:title" content="intentdiff — review what changed, not what got reformatted" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta name="theme-color" content="#0c0d12" />
+    <link rel="canonical" href="https://harivilasp.github.io/intentdiff/" />
+    <link rel="alternate" type="text/plain" href="https://harivilasp.github.io/intentdiff/llms.txt" title="LLM tool reference" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="intentdiff" />
+    <meta property="og:title" content="intentdiff — structure-aware Git diff for code review" />
     <meta
       property="og:description"
-      content="A local-first Rust CLI that classifies formatting-only changes, moved code, probable renames, import reorders, and meaningful edits."
+      content="Collapse formatting churn, detect moved code and probable renames, and show reviewers what changed first."
     />
-    <meta property="og:type" content="website" />
     <meta property="og:url" content="https://harivilasp.github.io/intentdiff/" />
+    <meta property="og:image" content="https://raw.githubusercontent.com/harivilasp/intentdiff/main/assets/terminal-demo.svg" />
+
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="intentdiff — structure-aware Git diff for code review" />
+    <meta
+      name="twitter:description"
+      content="A local-first Rust CLI that classifies formatting noise, moved code, probable renames, import reorders, and meaningful edits."
+    />
+    <meta name="twitter:image" content="https://raw.githubusercontent.com/harivilasp/intentdiff/main/assets/terminal-demo.svg" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://harivilasp.github.io/intentdiff/#software",
+            "name": "intentdiff",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Linux, macOS, Windows",
+            "programmingLanguage": "Rust",
+            "description": "Structure-aware Git diff CLI for code review and AI coding agents. Separates formatting noise, moved code, probable renames, import reorders, comments, documentation, and meaningful edits.",
+            "url": "https://harivilasp.github.io/intentdiff/",
+            "codeRepository": "https://github.com/harivilasp/intentdiff",
+            "downloadUrl": "https://crates.io/crates/intentdiff",
+            "softwareVersion": "0.1.0",
+            "license": ["https://spdx.org/licenses/MIT.html", "https://spdx.org/licenses/Apache-2.0.html"],
+            "sameAs": [
+              "https://github.com/harivilasp/intentdiff",
+              "https://crates.io/crates/intentdiff",
+              "https://www.npmjs.com/package/intentdiff",
+              "https://pypi.org/project/intentdiff/"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "@id": "https://harivilasp.github.io/intentdiff/#source",
+            "name": "intentdiff source code",
+            "codeRepository": "https://github.com/harivilasp/intentdiff",
+            "programmingLanguage": "Rust",
+            "runtimePlatform": ["Linux", "macOS", "Windows"],
+            "license": ["https://spdx.org/licenses/MIT.html", "https://spdx.org/licenses/Apache-2.0.html"],
+            "isPartOf": { "@id": "https://harivilasp.github.io/intentdiff/#software" }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://harivilasp.github.io/intentdiff/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is intentdiff?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "intentdiff is a structure-aware Git diff CLI that classifies formatting-only changes, moved code, probable renames, import reorders, comment and documentation edits, and meaningful edits."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is intentdiff a replacement for Git diff?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "intentdiff is optimized for review triage. Git diff, Delta, diff-so-fancy, and Difftastic remain useful for patch viewing; intentdiff focuses on explicit classifications and deterministic JSON."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does formatting_only mean no behavior changed?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. intentdiff uses careful wording such as formatting-only under selected language rules and does not claim runtime behavioral equivalence."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
     <style>
       :root {
-        color-scheme: dark;
-        --bg: #0b1020;
-        --panel: #111827;
-        --text: #f9fafb;
-        --muted: #cbd5e1;
-        --line: #334155;
-        --green: #a7f3d0;
-        --blue: #93c5fd;
-        --yellow: #fbbf24;
-        --purple: #c4b5fd;
+        color-scheme: light dark;
+        --bg: #0c0d12;
+        --panel: #151720;
+        --text: #f4f4f5;
+        --muted: #b8beca;
+        --accent: #a78bfa;
+        --accent-2: #22d3ee;
+        --border: #2b2f3a;
       }
-      * {
-        box-sizing: border-box;
-      }
+
       body {
         margin: 0;
-        background:
-          radial-gradient(circle at top left, rgba(59, 130, 246, 0.22), transparent 30rem),
-          radial-gradient(circle at top right, rgba(167, 139, 250, 0.18), transparent 28rem),
-          var(--bg);
+        font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: radial-gradient(circle at 20% 0%, #1f2240 0, var(--bg) 40%);
         color: var(--text);
-        font:
-          16px/1.6 system-ui,
-          -apple-system,
-          BlinkMacSystemFont,
-          "Segoe UI",
-          sans-serif;
       }
+
       main {
-        width: min(1120px, calc(100% - 2rem));
+        max-width: 1080px;
         margin: 0 auto;
-        padding: 4rem 0;
+        padding: 56px 24px 72px;
       }
-      a {
-        color: var(--blue);
-      }
-      .hero {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(320px, 0.95fr);
-        gap: 2rem;
-        align-items: center;
-      }
-      h1 {
-        margin: 0 0 1rem;
-        font-size: clamp(3rem, 8vw, 6.5rem);
-        line-height: 0.92;
-        letter-spacing: -0.08em;
-      }
-      .tagline {
-        margin: 0 0 1.5rem;
-        color: var(--muted);
-        font-size: clamp(1.15rem, 2vw, 1.45rem);
-        max-width: 44rem;
-      }
-      .buttons {
+
+      nav {
         display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-      }
-      .button {
-        display: inline-flex;
+        justify-content: space-between;
+        gap: 16px;
         align-items: center;
-        justify-content: center;
-        min-height: 2.8rem;
-        padding: 0 1rem;
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
+        margin-bottom: 72px;
+      }
+
+      nav a,
+      .links a {
         color: var(--text);
         text-decoration: none;
-        font-weight: 650;
+        border-bottom: 1px solid transparent;
       }
-      .button.primary {
-        background: var(--text);
-        color: #0f172a;
+
+      nav a:hover,
+      .links a:hover {
+        border-bottom-color: var(--accent);
       }
-      .terminal {
-        border: 1px solid var(--line);
-        border-radius: 1rem;
-        overflow: hidden;
-        background: var(--panel);
-        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+
+      .brand {
+        font-weight: 750;
+        letter-spacing: -0.03em;
       }
-      .bar {
-        height: 2.5rem;
-        background: #1f2937;
-        display: flex;
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+        gap: 32px;
         align-items: center;
-        gap: 0.45rem;
-        padding: 0 1rem;
       }
-      .dot {
-        width: 0.75rem;
-        height: 0.75rem;
+
+      h1 {
+        font-size: clamp(2.7rem, 7vw, 5.8rem);
+        line-height: 0.94;
+        letter-spacing: -0.07em;
+        margin: 0 0 24px;
+      }
+
+      h2 {
+        font-size: 1.65rem;
+        letter-spacing: -0.035em;
+        margin-top: 0;
+      }
+
+      p {
+        color: var(--muted);
+      }
+
+      .lead {
+        font-size: 1.28rem;
+        max-width: 760px;
+      }
+
+      .cta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 28px 0;
+      }
+
+      .button {
+        display: inline-block;
+        padding: 11px 16px;
         border-radius: 999px;
-        background: #ef4444;
+        background: var(--text);
+        color: var(--bg);
+        font-weight: 700;
+        text-decoration: none;
       }
-      .dot:nth-child(2) {
-        background: #f59e0b;
+
+      .button.secondary {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--border);
       }
-      .dot:nth-child(3) {
-        background: #22c55e;
-      }
+
       pre {
         margin: 0;
-        padding: 1.25rem;
-        white-space: pre-wrap;
-        color: #d1d5db;
-        font:
-          0.92rem/1.55 ui-monospace,
-          SFMono-Regular,
-          Menlo,
-          Consolas,
-          monospace;
+        padding: 20px;
+        overflow-x: auto;
+        border-radius: 18px;
+        background: #08090d;
+        border: 1px solid var(--border);
+        color: #e6edf3;
+        box-shadow: 0 24px 70px #0008;
       }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 0.93rem;
+      }
+
       .grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 1rem;
-        margin-top: 4rem;
+        gap: 16px;
+        margin-top: 56px;
       }
+
       .card {
-        border: 1px solid var(--line);
-        border-radius: 1rem;
-        padding: 1.25rem;
-        background: rgba(255, 255, 255, 0.06);
+        padding: 20px;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--panel) 88%, transparent);
       }
-      .card h2 {
-        margin: 0 0 0.5rem;
-        font-size: 1.1rem;
+
+      .card strong {
+        display: block;
+        margin-bottom: 8px;
       }
-      .card p {
-        margin: 0;
-        color: var(--muted);
+
+      .highlight {
+        color: var(--accent-2);
       }
-      code {
-        color: var(--green);
-      }
+
       .install {
-        margin-top: 4rem;
-        padding: 1.25rem;
-        border: 1px solid var(--line);
-        border-radius: 1rem;
-        background: rgba(0, 0, 0, 0.25);
+        margin-top: 48px;
       }
-      footer {
-        margin-top: 4rem;
-        color: var(--muted);
+
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 24px;
       }
-      @media (max-width: 860px) {
+
+      @media (max-width: 820px) {
         .hero,
         .grid {
           grid-template-columns: 1fr;
+        }
+
+        nav {
+          align-items: flex-start;
+          flex-direction: column;
+          margin-bottom: 44px;
         }
       }
     </style>
   </head>
   <body>
     <main>
+      <nav aria-label="Primary">
+        <a class="brand" href="https://github.com/harivilasp/intentdiff">intentdiff</a>
+        <div class="links">
+          <a href="https://github.com/harivilasp/intentdiff">GitHub</a>
+          <a href="https://crates.io/crates/intentdiff">crates.io</a>
+          <a href="https://www.npmjs.com/package/intentdiff">npm</a>
+          <a href="https://pypi.org/project/intentdiff/">PyPI</a>
+          <a href="for-ai-agents.html">AI agents</a>
+        </div>
+      </nav>
+
       <section class="hero">
         <div>
-          <h1>Review what changed, not what got reformatted.</h1>
-          <p class="tagline">
-            <strong>intentdiff</strong> is a structure-aware Git diff CLI that classifies formatting noise, moved code, probable renames,
-            import reorders, comments, docs, and meaningful edits.
+          <h1>Review what changed, not what moved.</h1>
+          <p class="lead">
+            <strong>intentdiff</strong> is a structure-aware Git diff CLI for code review. It separates
+            <span class="highlight">formatting noise</span>, moved code, probable renames, import reorders, comments,
+            documentation edits, and meaningful changes.
           </p>
-          <div class="buttons">
-            <a class="button primary" href="https://github.com/harivilasp/intentdiff">GitHub</a>
-            <a class="button" href="https://crates.io/crates/intentdiff">crates.io</a>
-            <a class="button" href="https://www.npmjs.com/package/intentdiff">npm</a>
-            <a class="button" href="https://pypi.org/project/intentdiff/">PyPI</a>
+          <div class="cta">
+            <a class="button" href="https://github.com/harivilasp/intentdiff">Get intentdiff</a>
+            <a class="button secondary" href="for-ai-agents.html">Use with Claude/Codex</a>
           </div>
+          <p>
+            Local-first Rust CLI. Deterministic JSON for automation. No telemetry. No network during analysis.
+            No claims of runtime equivalence without explicit verification.
+          </p>
         </div>
-        <div class="terminal" aria-label="intentdiff terminal example">
-          <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
-          <pre>$ intentdiff main...HEAD
 
+        <pre><code>$ intentdiff main...HEAD
 Summary
   5 files changed
   1 meaningful edit
@@ -212,35 +318,56 @@ Files
     ⇅ imports reordered only
   src/token.rs
     ↪ function moved and modified
-    ~ literal changed: 5 → 10</pre>
-        </div>
+    ~ literal changed: 5 → 10</code></pre>
       </section>
 
-      <section class="grid">
+      <section class="grid" aria-label="Core features">
         <article class="card">
-          <h2>For human reviewers</h2>
-          <p>Collapse formatting churn and inspect behavior-relevant edits first.</p>
+          <strong>Formatting-noise suppression</strong>
+          <p>Collapse whitespace, line wrapping, blank lines, and safe formatting-only changes while keeping evidence.</p>
         </article>
         <article class="card">
-          <h2>For AI coding agents</h2>
-          <p>Deterministic JSON helps Codex, Claude, and other agents summarize real changes instead of raw hunks.</p>
+          <strong>Move and rename detection</strong>
+          <p>Detect unchanged and modified moved code, including cross-file top-level entity moves and probable renames.</p>
         </article>
         <article class="card">
-          <h2>For CI</h2>
-          <p>Use <code>intentdiff --check --meaningful-only</code> to fail on meaningful changes while summarizing noise.</p>
+          <strong>Agent-ready output</strong>
+          <p>Use deterministic JSON and concise terminal output so Codex, Claude, and CI can inspect review intent.</p>
         </article>
       </section>
 
       <section class="install">
         <h2>Install</h2>
-        <pre>cargo install intentdiff --locked
+        <pre><code>cargo install intentdiff --locked
 npm install -g intentdiff
-python -m pip install intentdiff</pre>
+python -m pip install intentdiff</code></pre>
+        <p>
+          npm and PyPI packages try cached GitHub release binaries first and fall back to Cargo when a native archive is
+          unavailable.
+        </p>
       </section>
 
-      <footer>
-        Local-first by default: no network, no telemetry, no project-code execution, and no LLM required for core analysis.
-      </footer>
+      <section class="install">
+        <h2>Use in CI</h2>
+        <pre><code>- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- uses: harivilasp/intentdiff@v0.1.0
+  with:
+    args: --check --meaningful-only main...HEAD</code></pre>
+      </section>
+
+      <section class="install">
+        <h2>Learn more</h2>
+        <div class="links">
+          <a href="https://github.com/harivilasp/intentdiff#readme">README</a>
+          <a href="competitive-analysis.html">Competitive analysis</a>
+          <a href="change-classifications.html">Change classifications</a>
+          <a href="distribution.html">Distribution</a>
+          <a href="limitations.html">Limitations</a>
+          <a href="https://github.com/harivilasp/intentdiff/discussions">Discussions</a>
+        </div>
+      </section>
     </main>
   </body>
 </html>

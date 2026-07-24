@@ -11,7 +11,9 @@ npm install -g intentdiff
 intentdiff --help
 ```
 
-This package is currently a lightweight installer shim. On first run it installs the native Rust CLI with:
+This package is an installer shim. On first run it tries to download the matching native binary from the GitHub release, verifies `checksums.txt` when present, caches it under the user cache directory, and then runs it.
+
+If no native archive is available for the current platform, it falls back to:
 
 ```bash
 cargo install intentdiff --locked
@@ -20,7 +22,8 @@ cargo install intentdiff --locked
 Requirements:
 
 - Node.js 18+
-- Rust/Cargo available on `PATH`, unless `INTENTDIFF_BINARY` points to a preinstalled native binary
+- Rust/Cargo available on `PATH` only when a prebuilt release binary is unavailable
+- Or `INTENTDIFF_BINARY` pointing to a preinstalled native binary
 
 If you already installed the native binary:
 
@@ -107,7 +110,7 @@ By default, `intentdiff`:
 - does not execute project code;
 - does not run formatters or external tools automatically.
 
-The npm shim may invoke Cargo to install the Rust binary. The core CLI remains local-first.
+The npm shim may make a one-time GitHub release download or invoke Cargo to install the Rust binary. The core CLI remains local-first and does not make network requests during analysis.
 
 ## More information
 
@@ -117,4 +120,4 @@ The npm shim may invoke Cargo to install the Rust binary. The core CLI remains l
 
 ## Current limitation
 
-This npm package is a shim in v0.1, not a bundled native binary package. Prebuilt platform binaries are planned.
+This npm package is a shim in v0.1, not a package with bundled per-platform binaries. The shim caches prebuilt GitHub release binaries when available and falls back to Cargo.

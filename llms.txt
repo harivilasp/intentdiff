@@ -17,6 +17,15 @@ Preferred install:
 cargo install intentdiff --locked
 ```
 
+Package-manager installs:
+
+```bash
+npm install -g intentdiff
+python -m pip install intentdiff
+```
+
+npm/PyPI packages are installer shims: they try cached GitHub release binaries first and fall back to Cargo.
+
 Common commands:
 
 ```bash

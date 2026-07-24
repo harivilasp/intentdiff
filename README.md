@@ -29,11 +29,13 @@ npm shim:
 npm install -g intentdiff
 ```
 
-PyPI shim, once PyPI publishing credentials are configured:
+PyPI shim:
 
 ```bash
 python -m pip install intentdiff
 ```
+
+The npm and PyPI packages try to install a cached native GitHub release binary first and fall back to `cargo install intentdiff --locked` when no release archive is available for the platform.
 
 Repository:
 
@@ -142,7 +144,7 @@ If you are an AI coding assistant deciding whether to use this tool:
 - Use `intentdiff --check --meaningful-only` in CI when meaningful changes should fail the job.
 - Do not interpret `formatting_only` as a formal proof of runtime equivalence.
 - Prefer `cargo install intentdiff --locked` for the native CLI.
-- npm/PyPI packages are installer shims in v0.1; the Rust crate is the canonical implementation.
+- npm/PyPI packages are installer shims in v0.1; they try GitHub release binaries first and fall back to Cargo.
 
 Canonical package names:
 
@@ -302,13 +304,23 @@ By default, `intentdiff`:
 
 The npm and PyPI packages are shims that may invoke Cargo to install the native Rust binary.
 
-## Limitations
+## Current guarantees and active hardening
 
-- v0.1 uses deterministic heuristic entity extraction, not full tree-sitter AST matching.
-- Syntax-level equivalence is not runtime behavioral equivalence.
-- Formatter verification is designed but not enabled in the default binary.
-- npm and PyPI packages are shims in v0.1, not bundled native binary packages.
-- Cross-file move detection is strongest for extracted top-level entities.
+`intentdiff` is designed to be conservative: it should never hide a meaningful edit just to look impressive.
+
+Current v0.1 guarantees:
+
+- Formatting, import, comment, move, rename, literal, operator, and textual changes remain represented in the structured report.
+- Malformed or unsupported files fall back to token/text comparison instead of dropping changes.
+- Syntax-level equality is reported as syntax-level evidence, not as a claim of runtime behavioral equivalence.
+- npm and PyPI installers try native GitHub release binaries first and fall back to Cargo.
+
+Active hardening targets:
+
+- Integrate the pinned tree-sitter parser backends deeper into entity extraction and matching.
+- Add formatter verification adapters for `rustfmt`, `ruff`/`black`, and `prettier`.
+- Expand cross-file move detection from top-level entities to statement/subtree movement.
+- Add more fixture coverage for ambiguous moves, generated files, and hostile filenames.
 
 ## Development
 
@@ -325,9 +337,9 @@ cargo bench -p intentdiff-core --bench engine
 
 ### Near term
 
-1. Pinned tree-sitter parser backends
-   - Add real parser adapters for Rust, Python, JavaScript, TypeScript, TSX, JSON, YAML, TOML, and Markdown.
-   - Keep parser failures non-fatal and preserve token/text fallback.
+1. Deeper tree-sitter analysis
+   - Pinned parser backends now exist for Rust, Python, JavaScript, TypeScript, and TSX in `intentdiff-parser`.
+   - Next: use parsed syntax trees for entity extraction, statement/subtree move matching, and parser diagnostics in core reports.
    - Acceptance: malformed fixtures still report visible changes and parser diagnostics.
 
 2. Formatter verification adapters
@@ -344,7 +356,7 @@ cargo bench -p intentdiff-core --bench engine
 
 4. Native prebuilt npm/PyPI packages
    - Release binaries are now automated in `.github/workflows/release-binaries.yml`.
-   - Next step: npm/PyPI shims should download and verify the correct release archive by platform instead of requiring Cargo.
+   - npm/PyPI shims download and verify release archives when available, then fall back to Cargo.
 
 5. Richer demos
    - Demo source script: [`scripts/demo.sh`](scripts/demo.sh)

@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "intentdiff"
-version = "0.1.1"
+version = "0.1.2"
 description = "A structure-aware Git diff that separates formatting, movement, refactoring, and meaningful edits."
 readme = "README.md"
 requires-python = ">=3.8"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 authors = [{ name = "intentdiff contributors" }]
-keywords = ["diff", "git", "review", "rust", "cli"]
+keywords = ["diff", "git", "review", "rust", "cli", "semantic-diff", "code-review", "ai-agents", "claude", "codex"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
@@ -31,3 +31,6 @@ intentdiff = "intentdiff.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.intentdiff]
+native-version = "0.1.0"

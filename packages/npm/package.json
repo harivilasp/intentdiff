@@ -1,6 +1,6 @@
 {
   "name": "intentdiff",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A structure-aware Git diff that separates formatting, movement, refactoring, and meaningful edits.",
   "license": "MIT OR Apache-2.0",
   "homepage": "https://github.com/harivilasp/intentdiff",
@@ -25,8 +25,16 @@
     "git",
     "review",
     "rust",
-    "cli"
+    "cli",
+    "semantic-diff",
+    "code-review",
+    "ai-agents",
+    "claude",
+    "codex"
   ],
+  "intentdiff": {
+    "nativeVersion": "0.1.0"
+  },
   "scripts": {
     "test": "node bin/intentdiff.js --version || true"
   },

@@ -10,7 +10,7 @@ Research date: 2026-07-24.
 | GumTree | AST differencing and move/update actions. | LGPL/EPL-style ecosystem depending on package; evaluate before adapter use. | Potential optional adapter; not bundled in v0.1. |
 | Delta | Git pager with syntax highlighting and better display. | MIT. | intentdiff is classification-first, not a pager-only UX. |
 | diff-so-fancy | Readable Git diff formatting. | MIT. | intentdiff targets normalized structural events rather than prettier hunks. |
-| tree-sitter crates | Parser infrastructure and grammars. | Core tree-sitter is MIT; grammars vary. | Planned v0.2 parser backend after pinning versions/licenses. v0.1 exposes parser seams. |
+| tree-sitter crates | Parser infrastructure and grammars. | Core tree-sitter and selected Tier 1 grammar crates are MIT. | v0.1 pins Rust, Python, JavaScript, TypeScript, and TSX parser backends; deeper AST matching remains internal roadmap. |
 | Rust diff crates (`similar`, `imara-diff`) | Text diff algorithms. | `similar` is dependency-free and MIT; `imara-diff` is optimized and permissive. | v0.1 uses `similar` for raw line metrics; matching/classification are internal. |
 
 ## Why intentdiff can be better for reviews
