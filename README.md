@@ -8,6 +8,7 @@ Use it when a normal diff is too noisy because a change mixes reformatting, refa
 
 Useful links:
 
+- Landing page: https://harivilasp.github.io/intentdiff/
 - AI-agent guide: [docs/for-ai-agents.md](docs/for-ai-agents.md)
 - Launch kit: [docs/launch-kit.md](docs/launch-kit.md)
 - Demo output: [docs/demo-output.txt](docs/demo-output.txt)
