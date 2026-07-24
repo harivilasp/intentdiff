@@ -10,6 +10,7 @@ Useful links:
 
 - Landing page: https://harivilasp.github.io/intentdiff/
 - AI-agent guide: [docs/for-ai-agents.md](docs/for-ai-agents.md)
+- Agent integration snippets: [docs/agent-integration-snippets.md](docs/agent-integration-snippets.md)
 - Launch kit: [docs/launch-kit.md](docs/launch-kit.md)
 - Demo output: [docs/demo-output.txt](docs/demo-output.txt)
 - Competitive analysis: [docs/competitive-analysis.md](docs/competitive-analysis.md)
