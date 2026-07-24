@@ -13,4 +13,18 @@ Research date: 2026-07-24.
 | tree-sitter crates | Parser infrastructure and grammars. | Core tree-sitter is MIT; grammars vary. | Planned v0.2 parser backend after pinning versions/licenses. v0.1 exposes parser seams. |
 | Rust diff crates (`similar`, `imara-diff`) | Text diff algorithms. | `similar` is dependency-free and MIT; `imara-diff` is optimized and permissive. | v0.1 uses `similar` for raw line metrics; matching/classification are internal. |
 
+## Why intentdiff can be better for reviews
+
+`intentdiff` is designed around the reviewer’s triage question: “what should I inspect first?” That makes it better suited than display-oriented diffs when a change mixes reformatting, movement, and real edits.
+
+Concrete differences:
+
+- It classifies changes as events (`formatting_only`, `moved_unchanged`, `probable_rename`, `literal_changed`) instead of leaving the reviewer to infer intent from hunks.
+- It keeps hidden/noise changes represented in JSON so CI and tools do not lose provenance.
+- It treats “safe” claims conservatively and attaches confidence/evidence to classifications.
+- It uses one internal report model for terminal, JSON, SARIF, and HTML output.
+- It is built to remain useful when parsing fails by falling back to token or normalized textual analysis.
+
+This does not make `intentdiff` universally better than Difftastic, Delta, or Git. For pure human-readable patch viewing, those tools are mature and excellent. `intentdiff` is better when review triage, deterministic machine output, and explicit noise classification matter more than patch aesthetics.
+
 Name check: the original requested working name `smartdiff` conflicts on npm/PyPI and has existing GitHub usage. `intentdiff` was selected for public release because it checked as available across crates.io, npm, PyPI, and the target GitHub owner at release-prep time. Other available fallbacks checked: `sift-diff`, `cleardiff`, `actualdiff`, `reviewdiff`.

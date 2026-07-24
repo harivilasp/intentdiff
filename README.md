@@ -108,6 +108,24 @@ The report model includes formatting-only, comment-only, import reorder, moved u
 
 Every classification carries confidence and evidence. Use `--explain-hidden` to inspect collapsed noise.
 
+## Why use intentdiff instead of a normal diff?
+
+Most diff tools optimize for displaying changed text. `intentdiff` optimizes for review intent: it tells you which changed text is likely noise, which code moved, which identifiers probably changed names, and which edits deserve attention first.
+
+| Need | Git diff / whitespace flags | Delta / diff-so-fancy | Difftastic | intentdiff |
+|---|---|---|---|---|
+| Pretty terminal hunks | basic | excellent | good | good |
+| Ignore whitespace | yes | display-focused | syntax-aware | yes, with evidence |
+| Explicit `formatting_only` classification | no | no | not primary output | yes |
+| Cross-file move events | limited | no | limited | yes, heuristic |
+| Probable rename events | no | no | limited | yes, heuristic |
+| Import-reorder classification | no | no | syntax-dependent | yes, conservative |
+| Deterministic JSON for CI/tools | no | no | limited | yes |
+| SARIF/HTML from same model | no | no | no | yes |
+| “Review first” summary | no | no | no | yes |
+
+The tradeoff: v0.1 is conservative and heuristic. It would rather say “behavioral significance unknown” than overclaim semantic equivalence.
+
 ## Configuration
 
 Project config is loaded from `.intentdiff.toml`, `.intentdiff.yaml`, or `.intentdiff.yml` found in the current directory or parents.
